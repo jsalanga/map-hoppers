@@ -1,11 +1,43 @@
 import { defineConfig } from 'vitest/config';
 import { VitePWA } from 'vite-plugin-pwa';
 import basicSsl from '@vitejs/plugin-basic-ssl';
+import type { Plugin } from 'vite';
+
+/**
+ * GitHub Pages can't send response headers, so the kid-safety lock-down (same-origin only,
+ * no third parties, no referrer) goes into the built page as <meta> tags. Build-only, because
+ * the dev server needs its HMR websocket. (`frame-ancestors` can't be set from a meta tag.)
+ */
+const CSP = [
+  "default-src 'self'",
+  "img-src 'self' data: blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self'",
+  "worker-src 'self'",
+  "connect-src 'self'",
+  "font-src 'self'",
+  "media-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ');
+
+function securityMeta(): Plugin {
+  return {
+    name: 'mh-security-meta',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
+      { tag: 'meta', attrs: { name: 'referrer', content: 'no-referrer' }, injectTo: 'head-prepend' },
+    ],
+  };
+}
 
 export default defineConfig(({ mode }) => ({
   // Relative base so the build works on any static host path.
   base: './',
   plugins: [
+    securityMeta(),
     // `npm run dev:device` → HTTPS on the LAN so service workers + audio work on a real iPad/iPhone.
     ...(mode === 'device' ? [basicSsl()] : []),
     VitePWA({

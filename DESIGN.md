@@ -101,7 +101,7 @@ switch in `LevelSpec`).
 ```
 index.html                 iOS meta, safe-area, splash
 vite.config.ts             PWA (generateSW, prompt update), basic-ssl in `device` mode
-netlify.toml               deploy + headers
+.github/workflows/deploy.yml  build + deploy to GitHub Pages
 packs/us-states.json       content pack (facts, capitals, worlds)
 packs/us-states.geo.json   generated geometry + neighbors
 scripts/build-geo.ts       us-atlas → simplified polygons + neighbors (topojson.neighbors)
@@ -171,7 +171,8 @@ tests/e2e/*.spec.ts        playwright (iPhone + iPad viewports)
 7. **Shape Shot** shows up as every 3rd prompt in Blaster for Explorer/Ace, and as its own Grand Tour node.
 8. **Courier wrong landing:** plane bounces off the wrong ring, label "Hmm, this is Utah!" and it's
    counted as a miss for SRS once per prompt.
-9. **Deployment target:** Netlify (`netlify.toml`); no external links inside the app.
+9. **Deployment target:** GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`), served from the
+   `/<repo>/` sub-path thanks to relative paths; no external links inside the app.
 10. **Font:** Fredoka (bundled via @fontsource, latin subset only, OFL licensed), falling back to `ui-rounded`.
 11. **Session definition:** profile pick, or app resume after ≥ 30 min of inactivity.
 12. Avatars are flat SVG for menus; in Sky Courier the pilot is a 3D head built from primitives with the same colours.
@@ -192,8 +193,10 @@ tests/e2e/*.spec.ts        playwright (iPhone + iPad viewports)
 21. **Fact check:** I rewrote two lines for accuracy. Wyoming is now "first U.S. *territory* to give women
     the right to vote", because New Jersey briefly allowed some women to vote from 1776 to 1807. Alabama's
     Moon rockets are now "designed and tested" in Huntsville rather than "built" there.
-22. **Hosting security:** `netlify.toml` sends a strict same-origin CSP, no-referrer, and a Permissions-Policy
-    that blocks camera, microphone and geolocation.
+22. **Hosting security:** GitHub Pages can't send custom headers, so the production build injects a strict
+    same-origin CSP and `no-referrer` as `<meta>` tags. Lost compared with header-based hosting:
+    `frame-ancestors` (the game could be framed by another site), `X-Content-Type-Options` and a
+    Permissions-Policy header. The app never asks for camera, microphone or location anyway.
 
 ## 10. Known gaps / needs a human
 * **Real-device performance** (iPad 9th gen, iPhone 11) is not measured. Headless Chromium and WebKit hold

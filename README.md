@@ -81,23 +81,33 @@ Game modes only read from the pack, so a new pack (for example `world-countries`
 plus a geometry file. `src/geo/pack.ts` validates the pack on load. The checks are: unique ids, every
 entity in exactly one world, symmetric neighbours, known prop keys, and at least one fact per entity.
 
-## Deployment (Netlify)
+## Deployment (GitHub Pages)
 
-The repo includes `netlify.toml` with the build command, cache headers that keep the service worker
-fresh, and a strict same-origin Content-Security-Policy.
+`.github/workflows/deploy.yml` typechecks, runs the unit tests, builds, and publishes `dist/` to
+GitHub Pages on every push to `main`. It can also be run by hand from the **Actions** tab.
 
-1. Push the repo to GitHub, GitLab or Bitbucket.
-2. In Netlify, choose **Add new site → Import an existing project** and pick the repo. The settings come from `netlify.toml`.
-3. Deploy. Netlify serves over HTTPS, so the PWA can be installed right away.
+One-time setup:
 
-Or deploy from your machine with the CLI:
+1. Create a GitHub repo and push this project to its `main` branch:
 
-```bash
-npx netlify-cli deploy --build --prod
-```
+   ```bash
+   git remote add origin https://github.com/<you>/map-hoppers.git
+   git push -u origin main
+   ```
 
-The build uses relative paths (`base: './'`), so the `dist/` folder also works on any other static host
-or in a sub-folder (for example GitHub Pages).
+2. In the repo, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
+3. Push again, or re-run the workflow. The game goes live at `https://<you>.github.io/map-hoppers/`.
+   GitHub Pages serves over HTTPS, so it can be installed to the Home Screen right away.
+
+Notes:
+
+* The build uses relative paths (`base: './'`) and the PWA manifest uses `start_url`/`scope` of `./`,
+  so it works from the `/map-hoppers/` sub-path (or any repo name, or a custom domain) without changes.
+* GitHub Pages can't send custom response headers, so the production build puts the same-origin
+  Content-Security-Policy and `no-referrer` policy into `index.html` as `<meta>` tags (see
+  `vite.config.ts`). The dev server skips them because it needs its live-reload websocket.
+* Pages caches files for 10 minutes. Browsers always re-check `sw.js` itself, so the in-game
+  "Update available" toast still appears, at most about 10 minutes after a deploy.
 
 ## Project layout
 
