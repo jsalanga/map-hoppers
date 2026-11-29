@@ -28,7 +28,7 @@ export function showInstallGuide() {
     h('p', { class: 'muted', style: 'margin:0' }, 'Grown-ups: this makes it open full screen and work without internet.'),
     h('div', { class: 'install-steps' },
       h('div', { class: 'step' }, h('span', { class: 'n' }, '1'), h('span', { html: `Tap the Share button ${SHARE_ICON} in Safari.` })),
-      h('div', { class: 'step' }, h('span', { class: 'n' }, '2'), h('span', {}, 'Scroll down and tap “Add to Home Screen”.')),
+      h('div', { class: 'step' }, h('span', { class: 'n' }, '2'), h('span', {}, 'Tap “More” if you need to, then “Add to Home Screen”.')),
       h('div', { class: 'step' }, h('span', { class: 'n' }, '3'), h('span', {}, 'Tap “Add”. Then open Map Hoppers from your Home Screen!')),
     ),
     button('Got it!', () => close(), { class: 'go' }),

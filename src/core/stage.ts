@@ -47,6 +47,7 @@ export class Stage {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.visualViewport?.addEventListener('resize', () => this.resize());
+    if ('ResizeObserver' in window) new ResizeObserver(() => this.resize()).observe(canvas);
     document.addEventListener('visibilitychange', () => (document.hidden ? this.stop() : this.start()));
     this.applyRig();
   }
@@ -62,7 +63,9 @@ export class Stage {
   }
 
   resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    // Use the canvas's laid-out size: in an installed iOS web app, innerHeight/100dvh can stop
+    // short of the home-indicator strip, leaving a band the map doesn't cover.
+    const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
     this.size.set(w, h);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
