@@ -11,7 +11,7 @@ import {
 import { makeCloudGeometry } from '../gfx/environment';
 import { toon } from '../gfx/toon';
 import { buildPlane } from '../gfx/pip';
-import { TOP_Y } from '../geo/mapBuilder';
+import { TOP_Y, isOnState, type StateNode } from '../geo/mapBuilder';
 import { disposeTree } from '../core/stage';
 import { ease } from '../core/tween';
 import { h, button, mount, svg, rollNumber } from '../ui/dom';
@@ -100,7 +100,8 @@ class Overworld {
         const n = Math.max(1, Math.min(3, Math.round((size.x * size.z) / 110)));
         for (let k = 0; k < n; k++) {
           const c = new THREE.Mesh(geom, mat);
-          c.position.set(s.box.min.x + Math.random() * size.x, TOP_Y + 1 + Math.random() * 1.2, s.box.min.z + Math.random() * size.z);
+          const spot = randomPointOn(s, size);
+          c.position.set(spot.x, TOP_Y + 1 + Math.random() * 1.2, spot.z);
           c.scale.setScalar(Math.max(0.8, Math.min(2.4, Math.sqrt(size.x * size.z) / 6)) * (0.8 + Math.random() * 0.4));
           c.userData.base = c.position.clone();
           c.userData.phase = Math.random() * 6;
@@ -550,4 +551,16 @@ function dustTexture() {
   dustTex = new THREE.CanvasTexture(c);
   dustTex.userData.shared = true;
   return dustTex;
+}
+
+/**
+ * A random ground point that's actually on the state, not just inside its bounding box (Texas's box
+ * reaches over the Hawaii inset, for example). Falls back to the label anchor.
+ */
+function randomPointOn(s: StateNode, size: THREE.Vector3) {
+  for (let tries = 0; tries < 16; tries++) {
+    const x = s.box.min.x + Math.random() * size.x, z = s.box.min.z + Math.random() * size.z;
+    if (isOnState(s, x, z)) return new THREE.Vector3(x, 0, z);
+  }
+  return s.anchor.clone();
 }

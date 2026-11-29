@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { Tweens, ease } from './tween';
+import { shadowsLookBroken } from './shadowCheck';
 
 export type Updater = (dt: number, t: number) => void;
 
@@ -28,13 +29,18 @@ export class Stage {
   private elapsed = 0;
   private raf = 0;
   frameCount = 0;
+  /** true when shadows were turned off because this device renders them wrong */
+  readonly shadowsOff: boolean;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // Shadows are a nice-to-have; drop them where they'd darken the whole map (see shadowCheck.ts).
+    // `?noshadow` forces them off for debugging.
+    this.shadowsOff = location.search.includes('noshadow') || shadowsLookBroken(this.renderer);
+    this.renderer.shadowMap.enabled = !this.shadowsOff;
     this.camera = new THREE.PerspectiveCamera(35, 1, 0.5, 800);
     this.scene.background = new THREE.Color('#9fdcef');
     this.scene.fog = new THREE.Fog('#9fdcef', 260, 520);

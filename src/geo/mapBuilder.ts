@@ -510,3 +510,13 @@ export class GameMap {
     this.decor.visible = true;
   }
 }
+
+const _ray = new THREE.Raycaster();
+const _down = new THREE.Vector3(0, -1, 0);
+const _from = new THREE.Vector3();
+/** True when the ground point (x, z) lies on the state's actual shape (not just its bounding box). */
+export function isOnState(s: StateNode, x: number, z: number) {
+  s.mesh.updateWorldMatrix(true, false);
+  _ray.set(_from.set(x, s.box.max.y + 50, z), _down);
+  return _ray.intersectObject(s.mesh, false).length > 0;
+}

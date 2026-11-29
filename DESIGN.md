@@ -197,6 +197,10 @@ tests/e2e/*.spec.ts        playwright (iPhone + iPad viewports)
     same-origin CSP and `no-referrer` as `<meta>` tags. Lost compared with header-based hosting:
     `frame-ancestors` (the game could be framed by another site), `X-Content-Type-Options` and a
     Permissions-Policy header. The app never asks for camera, microphone or location anyway.
+23. **Shadow fallback:** in iOS Safari on the iOS Simulator, shadow mapping put every surface in shadow and
+    turned the candy palette dull brown. At startup `src/core/shadowCheck.ts` renders a tiny lit test slab
+    with and without shadows; if the shadowed render is clearly darker, shadows are switched off for that
+    device. Desktop Chromium and WebKit keep them. `?noshadow` forces them off for testing.
 
 ## 10. Known gaps / needs a human
 * **Real-device performance** (iPad 9th gen, iPhone 11) is not measured. Headless Chromium and WebKit hold

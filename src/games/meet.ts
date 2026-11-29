@@ -11,7 +11,7 @@ import { buildPip } from '../gfx/pip';
 import { disposeTree } from '../core/stage';
 import { ease } from '../core/tween';
 import { shuffle } from '../learning/rng';
-import { TOP_Y } from '../geo/mapBuilder';
+import { TOP_Y, isOnState, type StateNode } from '../geo/mapBuilder';
 import {
   Round, celebrate, flashLabel, nameOf, revealTarget, teachWrong, untilQuit, wait, waitTap, type GameCtx,
 } from './common';
@@ -83,7 +83,7 @@ export default async function meet(ctx: GameCtx) {
       props.push(prop);
       const pk = THREE.MathUtils.clamp(Math.sqrt(s.area) * 0.13, 0.9, 3);
       pip.scale.setScalar(pk);
-      pip.position.copy(s.anchor).add(new THREE.Vector3(Math.sqrt(s.area) * 0.28 + 1.4 * pk, 0, 0.6 * pk));
+      pip.position.copy(pipSpot(s, Math.sqrt(s.area) * 0.28 + 1.4 * pk, 1.4 * pk));
       pip.userData.baseY = TOP_Y;
       pip.lookAt(stage.camera.position.x, pip.position.y, stage.camera.position.z);
       const removeLabel = flashLabel(ctx, code, e.name, '', 0, propScale(ctx, code) * 2.3 + 0.6);
@@ -155,4 +155,21 @@ export default async function meet(ctx: GameCtx) {
   const firstRight = res.answers.filter((a) => a.firstTry && a.correct).length;
   res.starsOverride = firstRight >= 3 ? 3 : firstRight === 2 ? 2 : 1;
   return res;
+}
+
+/**
+ * Where Pip stands beside the landmark: to the right by default, but on narrow or slanted states
+ * (California, Idaho...) try other directions and shorter hops so Pip never lands on a neighbour.
+ */
+function pipSpot(s: StateNode, dist: number, minDist: number) {
+  // +z is toward the camera: prefer spots in front of the landmark so Pip isn't hidden behind it
+  const angles = [0, 0.5, 1.0, Math.PI - 0.5, Math.PI, Math.PI / 2, -0.5, Math.PI + 0.5, -Math.PI / 2];
+  for (const scale of [1, 0.75, 0.5]) {
+    const d = Math.max(minDist, dist * scale);
+    for (const a of angles) {
+      const x = s.anchor.x + Math.cos(a) * d, z = s.anchor.z + Math.sin(a) * d;
+      if (isOnState(s, x, z)) return new THREE.Vector3(x, s.anchor.y, z);
+    }
+  }
+  return s.anchor.clone().add(new THREE.Vector3(dist, 0, 0));
 }
