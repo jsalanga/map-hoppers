@@ -44,13 +44,7 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
       ctx.check();
       const target = it.code;
       const w = ctx.pack.worldOf.get(target)!;
-      if (grand) {
-        if (framedWorld !== 'all') {
-          framedWorld = 'all';
-          map.setLooks([], 'normal', 'dim');
-          await stage.frame(map.fullBox, { tilt: 0.4, margin: 1.05, offset: answersOffset(ctx, map.fullBox) });
-        }
-      } else {
+      {
         if (framedWorld !== w.id) {
           framedWorld = w.id;
           map.setLooks(w.entities, 'normal', 'dim');
@@ -61,7 +55,6 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
         await stage.frame(focus, { tilt: 0.55, margin: 1.4, ms: 700, offset: answersOffset(ctx, focus) });
       }
       // the mystery state rises and glows
-      if (grand) map.setLooks([target], 'normal', 'dim');
       void map.lift(target, 2.2, 600);
       map.squash(target, 0.3);
       map.pulse(target, '#ffffff', 100000, 60);
@@ -90,7 +83,6 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
       map.glow(target, false);
       await wait(ctx, 350);
       void map.lift(target, 0, 300);
-      if (grand) map.setLook(target, 'dim');
       await wait(ctx, 250);
     }
   } finally {

@@ -31,19 +31,18 @@ export default async function boss(ctx: GameCtx): Promise<LevelResult> {
   const top = box.getCenter(new THREE.Vector3());
   const sz = box.getSize(new THREE.Vector3());
   monster.position.set(top.x + sz.x * 0.35, TOP_Y + 6, box.min.z - 1);
-  monster.scale.setScalar(THREE.MathUtils.clamp(Math.max(sz.x, sz.z) / 16, 1, 3.5));
   stage.scene.add(monster);
-  const baseScale = monster.scale.x;
+  const fx = { hpK: 1, bump: 1 };
   // keep the Grumble floating in the upper-right of the screen, whatever the camera does
   const off = stage.onUpdate((dt, t) => {
     const W = stage.size.x, H = stage.size.y;
-    const want = stage.groundPoint(W * (stage.portrait ? 0.7 : 0.8), H * (stage.portrait ? 0.24 : 0.3), TOP_Y + 6);
+    const want = stage.groundPoint(W * (stage.portrait ? 0.8 : 0.12), H * (stage.portrait ? 0.2 : 0.22), TOP_Y + 6);
     if (want) monster.position.lerp(want, Math.min(1, dt * 3));
     monster.position.y = TOP_Y + 6 + Math.sin(t * 1.6) * 0.5;
     monster.rotation.z = Math.sin(t * 1.1) * 0.08;
     monster.lookAt(stage.camera.position.x, monster.position.y, stage.camera.position.z);
-    const k = THREE.MathUtils.clamp(stage.rig.distance / 40, 0.6, 4);
-    monster.userData.distScale = k;
+    // constant on-screen size, shrinking as its HP drains
+    monster.scale.setScalar(stage.rig.distance * 0.018 * fx.hpK * fx.bump);
   });
 
   const bar = h('i', { style: 'width:100%' });
@@ -54,8 +53,9 @@ export default async function boss(ctx: GameCtx): Promise<LevelResult> {
     sfx.bossHit();
     stage.shake(0.6);
     ctx.particles.puff(monster.position.clone(), '#9d98a8', 10);
-    const k = 0.45 + 0.55 * (hp / maxHp);
-    void stage.tweens.to(300, (t) => monster.scale.setScalar(baseScale * (k + Math.sin(t * Math.PI) * 0.2)), { ease: ease.outCubic, owner: monster.scale });
+    const from = fx.hpK;
+    const to = 0.45 + 0.55 * (hp / maxHp);
+    void stage.tweens.to(300, (t) => { fx.hpK = from + (to - from) * t; fx.bump = 1 + Math.sin(t * Math.PI) * 0.2; }, { ease: ease.outCubic, owner: fx });
   };
   const taunt = () => {
     void stage.tweens.to(400, (t) => (monster.rotation.y = Math.sin(t * Math.PI * 4) * 0.3), { owner: monster.rotation });
@@ -83,7 +83,8 @@ export default async function boss(ctx: GameCtx): Promise<LevelResult> {
       sfx.unlock();
       ctx.particles.puff(monster.position.clone(), '#ffffff', 40);
       ctx.particles.confetti(monster.position.clone(), 120, 2);
-      await stage.tweens.to(700, (t) => monster.scale.setScalar(baseScale * (1 - t)), { ease: ease.inQuad });
+      const k0 = fx.hpK;
+      await stage.tweens.to(700, (t) => (fx.hpK = k0 * (1 - t) + 0.001), { ease: ease.inQuad });
       banner(ctx, 'Skies cleared!');
       void ctx.narrator.speak(lines.say('boss.win', 'You did it! The skies are clear!'));
     } else {
