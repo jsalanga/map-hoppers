@@ -175,3 +175,31 @@ tests/e2e/*.spec.ts        playwright (iPhone + iPad viewports)
 10. **Font:** Fredoka (bundled via @fontsource, latin subset only, OFL licensed), falling back to `ui-rounded`.
 11. **Session definition:** profile pick, or app resume after ≥ 30 min of inactivity.
 12. Avatars are flat SVG for menus; in Sky Courier the pilot is a 3D head built from primitives with the same colours.
+13. **Junior errorless flow:** a miss shows "That's Nevada!", then pulses and speaks the right state, then
+    keeps it glowing until the kid taps it, and re-asks it later in the round. The re-ask doesn't count toward stars or SRS.
+14. **State Drop misses** only count when the piece is dropped onto the board near a slot. Dropping it in
+    open water just floats it back with no penalty, because kids fiddle.
+15. **Meet stars** come from the warm-up: 3/3 right on the first try → 3★, 2/3 → 2★, otherwise 1★.
+16. **Timers:** Explorer 12 s and Ace 7 s per prompt; Sky Courier gets 2.5× because flying takes time.
+17. **Coins:** 1 per first-try answer (Ace combo multiplier ×1–×4, +1 bonus at a 5+ streak), stars bonus
+    5/10/20 (doubled on first clear), Dust Off +2 per cleaned state, Courier coins collected in flight.
+    Cosmetics cost 30–150 coins.
+18. **Phones:** in portrait the hub zooms in on the current world and can be panned with a drag. Level
+    nodes are laid out as an S-curve in screen space (then pinned to the map), so they never overlap on small screens.
+19. **Callout tabs** for tiny states only appear in mini-games where the region is zoomed in. In the hub
+    and the full-map views, the enlarged invisible hit discs handle taps (nearest centre wins).
+20. **Captions** are always shown for spoken lines, even with voice off.
+21. **Fact check:** I rewrote two lines for accuracy. Wyoming is now "first U.S. *territory* to give women
+    the right to vote", because New Jersey briefly allowed some women to vote from 1776 to 1807. Alabama's
+    Moon rockets are now "designed and tested" in Huntsville rather than "built" there.
+22. **Hosting security:** `netlify.toml` sends a strict same-origin CSP, no-referrer, and a Permissions-Policy
+    that blocks camera, microphone and geolocation.
+
+## 10. Known gaps / needs a human
+* **Real-device performance** (iPad 9th gen, iPhone 11) is not measured. Headless Chromium and WebKit hold
+  60 fps on a Mac. If an older iPad struggles, the first knobs to turn are the shadow map size (1024) and
+  shadow casting on states (`mesh.castShadow` in `mapBuilder.ts`).
+* **Audio and TTS by ear:** the synth, music and `speechSynthesis` voice choice were not listened to on an
+  actual iPhone. Voice choice prefers Samantha, Karen or Daniel (`src/audio/narrator.ts`).
+* **VoiceOver:** buttons have labels, but the 3D map itself isn't screen-reader navigable.
+* **Art direction:** props and Pip are simple primitives (as briefed for v1) and could be refined by an artist.

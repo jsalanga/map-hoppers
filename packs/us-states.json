@@ -7,7 +7,7 @@
   "smallEntities": ["RI", "DE", "CT", "NJ", "MD", "MA", "VT", "NH"],
   "entities": [
     { "id": "01", "code": "AL", "name": "Alabama", "capital": "Montgomery", "nickname": "The Yellowhammer State", "landmark": "rocket",
-      "facts": ["Rockets that helped send astronauts to the Moon were built and tested in Huntsville, Alabama.", "Alabama's state bird is the yellowhammer, a kind of woodpecker."] },
+      "facts": ["The giant rockets that sent astronauts to the Moon were designed and tested in Huntsville, Alabama.", "Alabama's state bird is the yellowhammer, a kind of woodpecker."] },
     { "id": "02", "code": "AK", "name": "Alaska", "capital": "Juneau", "nickname": "The Last Frontier", "landmark": "snowpeak",
       "facts": ["Alaska is the biggest state. It's more than twice as big as Texas!", "Denali, in Alaska, is the tallest mountain in North America.", "You can only get to Juneau, the capital, by boat or by plane."] },
     { "id": "04", "code": "AZ", "name": "Arizona", "capital": "Phoenix", "nickname": "The Grand Canyon State", "landmark": "cactus",
@@ -105,7 +105,7 @@
     { "id": "55", "code": "WI", "name": "Wisconsin", "capital": "Madison", "nickname": "The Badger State", "landmark": "cheese",
       "facts": ["Wisconsin makes more cheese than any other state.", "Wisconsin has about 15,000 lakes."] },
     { "id": "56", "code": "WY", "name": "Wyoming", "capital": "Cheyenne", "nickname": "The Equality State", "landmark": "geyser",
-      "facts": ["Most of Yellowstone, the world's first national park, is in Wyoming.", "In 1869, Wyoming became the first place in the country to let women vote.", "Wyoming has the fewest people of any state."] }
+      "facts": ["Most of Yellowstone, the world's first national park, is in Wyoming.", "In 1869, Wyoming became the first U.S. territory to give women the right to vote.", "Wyoming has the fewest people of any state."] }
   ],
   "worlds": [
     { "id": "w1", "name": "Pacific Coast", "emoji": "🌊", "color": "#2bb3c0", "entities": ["WA", "OR", "CA", "AK", "HI"] },
