@@ -201,6 +201,9 @@ tests/e2e/*.spec.ts        playwright (iPhone + iPad viewports)
     turned the candy palette dull brown. At startup `src/core/shadowCheck.ts` renders a tiny lit test slab
     with and without shadows; if the shadowed render is clearly darker, shadows are switched off for that
     device. Desktop Chromium and WebKit keep them. `?noshadow` forces them off for testing.
+24. **Installed iOS app bottom strip:** in standalone mode iOS lays the page out ~32pt short of the screen
+    bottom and fills the rest with the page background, which no element can cover. In standalone mode the
+    page background is the ocean colour (`#4fc3e8`) so the strip blends in.
 
 ## 10. Known gaps / needs a human
 * **Real-device performance** (iPad 9th gen, iPhone 11) is not measured. Headless Chromium and WebKit hold

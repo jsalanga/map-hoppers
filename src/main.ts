@@ -2,6 +2,7 @@ import './ui/styles.css';
 import { App } from './app/app';
 import { toast } from './ui/dom';
 
+if ((navigator as any).standalone === true) document.documentElement.classList.add('ios-standalone');
 const app = new App();
 app.boot().catch((err) => {
   console.error(err);
