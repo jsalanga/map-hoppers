@@ -106,6 +106,14 @@ h1, h2, h3 { margin: 0 0 10px; font-weight: 600; line-height: 1.1; }
 .age-pick { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; }
 .age-pick .btn { padding: 0; min-width: 0; font-size: 1.1rem; }
 @media (max-width: 520px) { .age-pick { grid-template-columns: repeat(5, 1fr); } }
+/* keep "Let's go!" in view while the form scrolls on short phone screens */
+.form > .row.center:last-child { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 10px 20px 16px; background: var(--cream); border-radius: 0 0 24px 24px; z-index: 1; }
+@media (max-height: 740px) {
+  .form { gap: 10px; }
+  .avatar-pick .btn { height: 60px; }
+  .avatar-pick .btn .svg { width: 46px; height: 46px; }
+  .form .pip-small { width: 44px !important; height: 48px !important; }
+}
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .row.center { justify-content: center; }
 .spacer { flex: 1; }

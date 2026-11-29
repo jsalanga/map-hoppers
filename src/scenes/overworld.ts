@@ -432,7 +432,9 @@ class Overworld {
       const t = n === 1 ? 0.5 : k / (n - 1);
       let x: number, y: number;
       if (st.portrait) {
-        y = H * (0.2 + t * 0.6);
+        // keep the first node's label clear of the HUD + world title (~185px) on short phone screens
+        const top = Math.max(H * 0.2, 185), bottom = Math.max(top + 200, H * 0.8);
+        y = top + t * (bottom - top);
         x = W * (0.5 + Math.sin(t * Math.PI * 2) * 0.24);
       } else {
         x = W * (0.16 + t * 0.68);
