@@ -248,14 +248,17 @@ export class GameMap {
   private buildTabs() {
     const smalls = [...this.states.values()].filter((s) => s.small).sort((a, b) => a.anchor.z - b.anchor.z);
     if (!smalls.length) return;
-    let maxX = -Infinity;
-    for (const s of smalls) maxX = Math.max(maxX, s.box.max.x);
-    const x = maxX + 4.5;
-    const spacing = 2.6;
+    const spacing = 2.4;
     let lastZ = -Infinity;
     for (const s of smalls) {
       const z = Math.max(s.anchor.z, lastZ + spacing);
       lastZ = z;
+      // just off the local east coast: the furthest-east land within a band around this row
+      let coast = s.box.max.x;
+      for (const o of this.states.values()) {
+        if (o.box.min.z - 1.5 <= z && o.box.max.z + 1.5 >= z && o.box.min.x < s.box.max.x + 6) coast = Math.max(coast, Math.min(o.box.max.x, s.box.max.x + 6));
+      }
+      const x = coast + 2.5;
       const g = new THREE.Group();
       g.position.set(x, SEA_Y + 0.3, z);
       const chip = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.4, 24), new THREE.MeshToonMaterial({ color: s.color, gradientMap: toonGradient() }));
@@ -469,7 +472,7 @@ export class GameMap {
   /** World position on top of a state's label anchor (follows lift). */
   topOf(code: string, extra = 0) {
     const s = this.get(code);
-    return s.anchor.clone().setY(s.group.position.y + TOP_Y + extra);
+    return s.group.position.clone().add(s.anchor).sub(s.center).setY(s.group.position.y + TOP_Y + extra);
   }
 
   /** Gentle whack-a-mole bobbing on a raised state. */

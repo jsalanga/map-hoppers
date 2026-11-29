@@ -206,7 +206,7 @@ function trayPoint(ctx: GameCtx, board: Iterable<string>, code: string) {
   const { stage, map } = ctx;
   const W = stage.size.x, H = stage.size.y;
   const cands = stage.portrait
-    ? [[0.5, 0.8], [0.25, 0.8], [0.75, 0.8], [0.5, 0.68]]
+    ? [[0.5, 0.8], [0.32, 0.8], [0.68, 0.8], [0.5, 0.7]]
     : [[0.8, 0.78], [0.2, 0.78], [0.5, 0.8], [0.85, 0.5], [0.15, 0.5]];
   const slots = [...board].map((c) => stage.toScreen(map.get(c).center));
   let best = cands[0], bd = -1;

@@ -75,6 +75,7 @@ class Overworld {
     }
     if (opts.world != null) await this.openWorld(opts.world);
     else await this.showHub();
+    if (this.profile.stats.levelsPlayed >= 1) void import('../ui/installGuide').then((m) => m.maybeShowInstallGuide(app));
   }
 
   private exit() {
@@ -96,7 +97,7 @@ class Overworld {
       for (const code of w.entities) {
         const s = this.map.get(code);
         const size = s.box.getSize(new THREE.Vector3());
-        const n = Math.max(1, Math.min(4, Math.round((size.x * size.z) / 60)));
+        const n = Math.max(1, Math.min(3, Math.round((size.x * size.z) / 110)));
         for (let k = 0; k < n; k++) {
           const c = new THREE.Mesh(geom, mat);
           c.position.set(s.box.min.x + Math.random() * size.x, TOP_Y + 1 + Math.random() * 1.2, s.box.min.z + Math.random() * size.z);
@@ -183,7 +184,7 @@ class Overworld {
   private async unlockAnimation(i: number) {
     const { app } = this;
     const w = this.pack.worlds[i];
-    this.layer?.remove();
+    if (this.layer) this.layer.style.visibility = 'hidden';
     await app.stage.frame(this.map.boxOf(w.entities), { tilt: 0.5, margin: 1.5, ms: 1100 });
     sfx.unlock();
     void app.narrator.speak(lines.say('world.unlock', `${w.name} is open!`));
@@ -215,6 +216,7 @@ class Overworld {
     }
     await app.stage.tweens.wait(900);
     if (fog) { this.extras.remove(fog); }
+    if (this.layer) this.layer.style.visibility = '';
   }
 
   // ---------------------------------------------------------------- HUD
@@ -260,8 +262,9 @@ class Overworld {
     app.pins.clear();
     this.removePlane();
     this.map.setCallouts(null);
-    await app.stage.frame(this.map.fullBox, { tilt: 0.5, margin: 1.02 });
     const frontier = frontierWorld(this.pack, this.profile);
+    const focusCodes = frontier < this.pack.worlds.length ? this.pack.worlds[frontier].entities : this.pack.allCodes;
+    await app.stage.frame(this.hubBox(this.map.boxOf(focusCodes).getCenter(new THREE.Vector3()).x), { tilt: 0.5, margin: 1.02 });
 
     this.pack.worlds.forEach((w, i) => {
       const unlocked = isWorldUnlocked(this.pack, this.profile, i);
@@ -303,6 +306,18 @@ class Overworld {
     }
   }
 
+  /** On narrow portrait screens zoom in (the map is then panned with a finger). */
+  private hubBox(focusX?: number) {
+    const b = this.map.fullBox.clone();
+    if (this.app.stage.portrait) {
+      const half = (b.max.x - b.min.x) * 0.3;
+      const cx = THREE.MathUtils.clamp(focusX ?? (b.min.x + b.max.x) / 2, b.min.x + half * 0.8, b.max.x - half * 0.8);
+      b.min.x = cx - half;
+      b.max.x = cx + half;
+    }
+    return b;
+  }
+
   private lockedNudge(i: number) {
     sfx.boop();
     const prev = i - 1 < this.pack.worlds.length ? this.pack.worlds[i - 1] : null;
@@ -324,19 +339,36 @@ class Overworld {
   private listenStateTaps(fn: (code: string) => void) {
     this.stateTapOff();
     const canvas = this.app.stage.canvas;
-    let down: { x: number; y: number } | null = null;
-    const d = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
+    let down: { x: number; y: number; lx: number; ly: number; panned: boolean } | null = null;
+    const st = this.app.stage;
+    const box = this.map.fullBox;
+    const d = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, panned: false });
+    const m = (e: PointerEvent) => {
+      if (!down) return;
+      if (!down.panned && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) down.panned = true;
+      if (!down.panned) return;
+      // drag to pan around the map (useful when zoomed in on phones)
+      const wpp = (2 * st.rig.distance * Math.tan(THREE.MathUtils.degToRad(st.camera.fov) / 2)) / st.size.y;
+      st.target.x = THREE.MathUtils.clamp(st.target.x - (e.clientX - down.lx) * wpp, box.min.x + 8, box.max.x - 8);
+      st.target.z = THREE.MathUtils.clamp(st.target.z - (e.clientY - down.ly) * wpp * 1.3, box.min.z, box.max.z);
+      down.lx = e.clientX;
+      down.ly = e.clientY;
+    };
     const u = (e: PointerEvent) => {
-      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 14) return;
+      if (!down) return;
+      const panned = down.panned;
       down = null;
+      if (panned) return;
       const code = this.map.pick(e.clientX, e.clientY);
       if (code) fn(code);
     };
     canvas.addEventListener('pointerdown', d);
-    canvas.addEventListener('pointerup', u);
+    window.addEventListener('pointermove', m);
+    window.addEventListener('pointerup', u);
     this.stateTapOff = () => {
       canvas.removeEventListener('pointerdown', d);
-      canvas.removeEventListener('pointerup', u);
+      window.removeEventListener('pointermove', m);
+      window.removeEventListener('pointerup', u);
     };
   }
 
@@ -355,7 +387,7 @@ class Overworld {
     const codes = w ? w.entities : this.pack.allCodes;
     const box = this.map.boxOf(codes);
     app.playMusic(isGrand ? 'grand' : w!.id);
-    this.map.setCallouts(w ? codes.filter((c) => this.map.get(c).small) : null);
+    this.map.setCallouts(null);
     if (w) this.map.setLooks(codes, 'normal');
     await app.stage.frame(box, { tilt: 0.55, margin: isGrand ? 1.05 : 1.55 });
 
@@ -390,17 +422,22 @@ class Overworld {
     await this.showHub();
   }
 
-  private nodePositions(box: THREE.Box3, n: number) {
-    const size = box.getSize(new THREE.Vector3());
+  /** Lay level nodes along an S-curve in screen space, then pin them to the map. */
+  private nodePositions(_box: THREE.Box3, n: number) {
+    const st = this.app.stage;
+    const W = st.size.x, H = st.size.y;
     const pts: THREE.Vector3[] = [];
-    const horizontal = size.x >= size.z * 0.8;
     for (let k = 0; k < n; k++) {
       const t = n === 1 ? 0.5 : k / (n - 1);
-      const along = 0.12 + t * 0.76;
-      const wig = 0.5 + Math.sin(t * Math.PI * 2.2) * 0.25;
-      const x = horizontal ? box.min.x + size.x * along : box.min.x + size.x * wig;
-      const z = horizontal ? box.min.z + size.z * wig : box.min.z + size.z * along;
-      pts.push(new THREE.Vector3(x, TOP_Y + 0.6, z));
+      let x: number, y: number;
+      if (st.portrait) {
+        y = H * (0.2 + t * 0.6);
+        x = W * (0.5 + Math.sin(t * Math.PI * 2) * 0.24);
+      } else {
+        x = W * (0.16 + t * 0.68);
+        y = H * (0.52 + Math.sin(t * Math.PI * 2) * 0.17);
+      }
+      pts.push(st.groundPoint(x, y, TOP_Y + 0.6) ?? new THREE.Vector3());
     }
     return pts;
   }

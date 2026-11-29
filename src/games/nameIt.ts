@@ -2,7 +2,7 @@
  * Name It (recall): a state rises and glows with no label; pick its name.
  * Also powers Dust Off reviews and the second phase of Boss levels.
  */
-import { Vector3 as THREE_V } from 'three';
+import { Vector3 as THREE_V, type Box3 } from 'three';
 import { sfx } from '../audio/sfx';
 import { lines } from '../audio/narrator';
 import { shuffle } from '../learning/rng';
@@ -48,7 +48,7 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
         if (framedWorld !== 'all') {
           framedWorld = 'all';
           map.setLooks([], 'normal', 'dim');
-          await stage.frame(map.fullBox, { tilt: 0.4, margin: 1.05, offset: answersOffset(ctx) });
+          await stage.frame(map.fullBox, { tilt: 0.4, margin: 1.05, offset: answersOffset(ctx, map.fullBox) });
         }
       } else {
         if (framedWorld !== w.id) {
@@ -58,7 +58,7 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
         // swoop in on the mystery state with its neighbours around it for context
         const s = map.get(target);
         const focus = s.box.clone().expandByScalar(Math.max(5, Math.sqrt(s.area) * 0.6));
-        await stage.frame(focus, { tilt: 0.55, margin: 1.4, ms: 700, offset: answersOffset(ctx) });
+        await stage.frame(focus, { tilt: 0.55, margin: 1.4, ms: 700, offset: answersOffset(ctx, focus) });
       }
       // the mystery state rises and glows
       if (grand) map.setLooks([target], 'normal', 'dim');
@@ -102,11 +102,11 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
 }
 
 /** Shift the camera so the risen state isn't hidden behind the answer buttons. */
-function answersOffset(ctx: GameCtx) {
+function answersOffset(ctx: GameCtx, box: Box3) {
   const s = ctx.stage;
+  const size = box.getSize(new THREE_V());
   const landscapeSide = !s.portrait && s.size.x >= 700;
-  const d = s.rig.distance * 0.12;
-  return landscapeSide ? new THREE_V(d * 1.2, 0, 0) : new THREE_V(0, 0, d * 0.9);
+  return landscapeSide ? new THREE_V(size.x * 0.28, 0, 0) : new THREE_V(0, 0, size.z * 0.32);
 }
 
 function ask(ctx: GameCtx, round: Round, target: string, choices: string[], timer: Promise<'timeout'>, opts: NameItOpts): Promise<'correct' | 'timeout'> {
