@@ -8,3 +8,9 @@ test-results
 *.local
 .netlify
 .claude/
+
+# Build brief (kept local)
+prompt.md
+
+# Build brief (kept local)
+prompt.md
