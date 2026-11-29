@@ -48,6 +48,10 @@ export class Stage {
     window.addEventListener('resize', () => this.resize());
     window.visualViewport?.addEventListener('resize', () => this.resize());
     if ('ResizeObserver' in window) new ResizeObserver(() => this.resize()).observe(canvas);
+    // iOS drops WebGL contexts of background tabs under memory pressure, leaving a blank canvas.
+    // Ask for the context back, and reload once it's restored (progress lives in IndexedDB).
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.stop(); });
+    canvas.addEventListener('webglcontextrestored', () => location.reload());
     document.addEventListener('visibilitychange', () => (document.hidden ? this.stop() : this.start()));
     this.applyRig();
   }
