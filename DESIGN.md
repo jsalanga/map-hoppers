@@ -221,6 +221,14 @@ tests/e2e/*.spec.ts        playwright (iPhone + iPad viewports)
     outside. Rings that appear under the plane, or that the plane is still over after a landing, wait until
     it has left them. Before this, finishing Washington with Oregon next counted an instant wrong delivery.
     In Junior, tapping a state arms its ring straight away.
+30. **Courier and small states:** three changes make bunched-up states (New England, Mid-Atlantic)
+    playable on a phone. (a) The camera zooms to each delivery's drop zones, at least 16 units across,
+    instead of every state in the level; if the plane is far away it hops to the south edge of the new
+    area. Decoys come from the target's neighbourhood, so a review delivery out west doesn't widen the
+    view. (b) Tapping a state, its enlarged touch zone or its offshore label chip sets course for that
+    ring, and only that ring counts on the way. Dragging still steers freely. (c) Each delivery starts
+    with the plane circling, and nothing counts until the player first touches the screen. Before this,
+    the plane flew straight ahead while the player read the prompt and could land in the wrong ring.
 
 ## 10. Known gaps / needs a human
 * **Real-device performance** (iPad 9th gen, iPhone 11) is not measured. Headless Chromium and WebKit hold
