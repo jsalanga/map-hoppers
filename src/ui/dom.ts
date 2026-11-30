@@ -68,11 +68,20 @@ export function caption(text: string | null) {
   c.classList.add('show');
 }
 
-export function toast(text: string, opts: { action?: string; onAction?: () => void; ms?: number } = {}) {
-  const t = h('div', { class: 'toast' }, h('span', {}, text));
-  if (opts.action) t.append(button(opts.action, () => { opts.onAction?.(); t.remove(); }, { class: 'small' }));
+export interface ToastAction { label: string; onAction?: () => void; primary?: boolean }
+
+/** Small message at the top of the screen. `ms: 0` keeps it until a button is tapped. */
+export function toast(text: string, opts: { action?: string; onAction?: () => void; actions?: ToastAction[]; ms?: number; testId?: string } = {}) {
+  const t = h('div', { class: 'toast', role: 'status' }, h('span', {}, text));
+  if (opts.testId) t.dataset.testid = opts.testId;
+  const close = () => { t.classList.add('closing'); setTimeout(() => t.remove(), 300); };
+  const actions = opts.actions ?? (opts.action ? [{ label: opts.action, onAction: opts.onAction, primary: true }] : []);
+  if (actions.length) {
+    t.append(h('div', { class: 'toast-actions' }, ...actions.map((a) =>
+      button(a.label, () => { close(); a.onAction?.(); }, { class: a.primary ? 'small go' : 'small ghost', sound: 'tap' }))));
+  }
   document.getElementById('toasts')!.append(t);
-  if (opts.ms !== 0) setTimeout(() => { t.classList.add('closing'); setTimeout(() => t.remove(), 300); }, opts.ms ?? 3200);
+  if (opts.ms !== 0) setTimeout(close, opts.ms ?? 3200);
   return t;
 }
 

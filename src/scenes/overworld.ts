@@ -75,7 +75,6 @@ class Overworld {
     }
     if (opts.world != null) await this.openWorld(opts.world);
     else await this.showHub();
-    if (this.profile.stats.levelsPlayed >= 1) void import('../ui/installGuide').then((m) => m.maybeShowInstallGuide(app));
   }
 
   private exit() {

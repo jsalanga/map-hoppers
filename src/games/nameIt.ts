@@ -52,7 +52,7 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
         // swoop in on the mystery state with its neighbours around it for context
         const s = map.get(target);
         const focus = s.box.clone().expandByScalar(Math.max(5, Math.sqrt(s.area) * 0.6));
-        await stage.frame(focus, { tilt: 0.55, margin: 1.4, ms: 700, offset: answersOffset(ctx, focus) });
+        await stage.frame(focus, { tilt: 0.55, margin: 1.4, ms: 700, ...answersRoom(ctx, focus) });
       }
       // the mystery state rises and glows
       void map.lift(target, 2.2, 600);
@@ -94,11 +94,12 @@ export async function runNameIt(ctx: GameCtx, opts: NameItOpts = {}) {
 }
 
 /** Shift the camera so the risen state isn't hidden behind the answer buttons. */
-function answersOffset(ctx: GameCtx, box: Box3) {
+/** Keep the focused states clear of the answer buttons: beside them in wide landscape, above them otherwise. */
+function answersRoom(ctx: GameCtx, box: Box3) {
   const s = ctx.stage;
   const size = box.getSize(new THREE_V());
   const landscapeSide = !s.portrait && s.size.x >= 700;
-  return landscapeSide ? new THREE_V(size.x * 0.28, 0, 0) : new THREE_V(0, 0, size.z * 0.32);
+  return landscapeSide ? { offset: new THREE_V(size.x * 0.28, 0, 0) } : { insets: { bottom: Math.min(300, s.size.y * 0.34) } };
 }
 
 function ask(ctx: GameCtx, round: Round, target: string, choices: string[], timer: Promise<'timeout'>, opts: NameItOpts): Promise<'correct' | 'timeout'> {

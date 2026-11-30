@@ -68,6 +68,7 @@ export class App {
     if (this.testMode) (window as any).__mh = this.testApi();
     const { showTitle } = await import('../ui/title');
     showTitle(this);
+    if (!this.testMode) void import('../ui/installGuide').then((m) => m.maybeShowInstallToast(this));
   }
 
   /** Called from the Tap to Play gesture. */

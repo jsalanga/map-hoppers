@@ -107,7 +107,11 @@ Notes:
   Content-Security-Policy and `no-referrer` policy into `index.html` as `<meta>` tags (see
   `vite.config.ts`). The dev server skips them because it needs its live-reload websocket.
 * Pages caches files for 10 minutes. Browsers always re-check `sw.js` itself, so the in-game
-  "Update available" toast still appears, at most about 10 minutes after a deploy.
+  "new version" toast still appears, at most about 10 minutes after a deploy.
+* **Versions:** each deploy is numbered `v1.0.<workflow run number>` (local builds say `-dev`). The
+  build writes `version.json` (never cached offline). When a new deploy has downloaded, the game shows
+  "vX is ready! You have vY" with an **Update now** button. It checks every 30 minutes and whenever the
+  app comes back to the foreground. Settings shows the current version and has **Check for updates**.
 
 ## Project layout
 

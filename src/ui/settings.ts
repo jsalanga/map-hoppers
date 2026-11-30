@@ -3,7 +3,8 @@ import { h, button, overlay, toast } from './dom';
 import { grownUpGate } from './gate';
 import { TIER_LABEL, TIER_AGES, type Tier } from '../learning/scoring';
 import { music } from '../audio/music';
-import { isIos, isStandalone, showInstallGuide } from './installGuide';
+import { canInstall, installNow, isIos } from './installGuide';
+import { checkForUpdates, versionLabel } from '../app/updates';
 
 function toggle(label: string, value: boolean, onChange: (v: boolean) => void) {
   const b = h('button', { type: 'button', class: 'btn toggle', role: 'switch', 'aria-checked': String(value), 'aria-label': label });
@@ -19,6 +20,18 @@ function slider(label: string, value: number, onChange: (v: number) => void) {
   const s = h('input', { type: 'range', min: 0, max: 100, value: Math.round(value * 100), 'aria-label': label }) as HTMLInputElement;
   s.addEventListener('input', () => onChange(Number(s.value) / 100));
   return h('div', { class: 'setting' }, h('span', {}, label), s);
+}
+
+function updateBtn() {
+  const b = button('🔄 Check for updates', async () => {
+    b.disabled = true;
+    const r = await checkForUpdates();
+    b.disabled = false;
+    if (r === 'latest') toast('You have the newest version ✓');
+    else if (r === 'offline') toast('No internet right now. Try again later!');
+    else if (r === 'unsupported') toast('Updates are checked automatically.');
+  }, { class: 'small', sound: 'tap', 'data-testid': 'check-updates' });
+  return b;
 }
 
 export function openSettings(app: App, hooks: { onLeaveProfile: () => void }) {
@@ -94,12 +107,16 @@ export function openSettings(app: App, hooks: { onLeaveProfile: () => void }) {
     toggle('🔇 Mute sounds', s.sfxMuted, (v) => { s.sfxMuted = v; save(); }),
     toggle('🐢 Reduce motion', s.reduceMotion, (v) => { s.reduceMotion = v; save(); }),
     h('div', {}, h('div', { style: 'font-weight:600;margin-bottom:6px' }, 'Difficulty'), h('div', { class: 'seg' }, ...tierBtns)),
-    isIos() && !isStandalone() ? button('📲 How to add to Home Screen', () => showInstallGuide(), { class: 'small' }) : null,
+    canInstall() ? button(isIos() ? '📲 How to add to Home Screen' : '📲 Install as an app', () => void installNow(), { class: 'small' }) : null,
     grown,
     h('div', { class: 'row center' },
       button('🔐 Grown-ups', async () => { if (await grownUpGate()) { grown.style.display = 'flex'; } }, { class: 'small', 'data-testid': 'grownups' }),
       button('Switch player', () => { close(); hooks.onLeaveProfile(); }, { class: 'small', sound: 'back' }),
       button('Done', () => close(), { class: 'go', sound: 'back' }),
+    ),
+    h('div', { class: 'row center' },
+      h('p', { class: 'muted version-line', 'data-testid': 'version' }, `Map Hoppers ${versionLabel()}`),
+      updateBtn(),
     ),
   );
   close = overlay(panel, { dismissable: true });

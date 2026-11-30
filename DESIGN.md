@@ -204,6 +204,23 @@ tests/e2e/*.spec.ts        playwright (iPhone + iPad viewports)
 24. **Installed iOS app bottom strip:** in standalone mode iOS lays the page out ~32pt short of the screen
     bottom and fills the rest with the page background, which no element can cover. In standalone mode the
     page background is the ocean colour (`#4fc3e8`) so the strip blends in.
+25. **Install nudge:** when the game isn't installed, a toast on the title screen offers to put it on the Home
+    Screen. On iOS that opens the step-by-step guide; in Chrome, Edge or Android it opens the browser's own
+    install prompt. "Not now" (or acting on it) snoozes the toast for 3 days. It never shows in the
+    installed app.
+26. **HUD-aware framing:** `Stage.insets` reports the screen strips the HUD covers (the prompt and timer
+    at the top, the progress dots at the bottom), and camera framing fits the map between them. Drop
+    also reserves the bottom of the screen for its tray, and Name It for its answer buttons.
+27. **Drop judging:** pieces hover above the table and the camera is tilted, so the piece looks like it's
+    over a different spot than the one straight below it. A drop is judged by where the piece appears to
+    be: the camera ray through its top face, followed down to the slots. A tap, or a touch the system
+    cancels, never counts as a drop.
+28. **Sticky toasts during play:** the install and update toasts are hidden while a level runs, so they
+    don't cover the prompt, and come back afterwards.
+29. **Courier rings arm on entry:** a delivery ring only counts when the plane flies into it from
+    outside. Rings that appear under the plane, or that the plane is still over after a landing, wait until
+    it has left them. Before this, finishing Washington with Oregon next counted an instant wrong delivery.
+    In Junior, tapping a state arms its ring straight away.
 
 ## 10. Known gaps / needs a human
 * **Real-device performance** (iPad 9th gen, iPhone 11) is not measured. Headless Chromium and WebKit hold

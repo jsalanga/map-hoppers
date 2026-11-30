@@ -1,8 +1,10 @@
 import './ui/styles.css';
 import { App } from './app/app';
-import { toast } from './ui/dom';
+import { startUpdates } from './app/updates';
+import { captureInstallPrompt } from './ui/installGuide';
 
 if ((navigator as any).standalone === true) document.documentElement.classList.add('ios-standalone');
+captureInstallPrompt();
 const app = new App();
 app.boot().catch((err) => {
   console.error(err);
@@ -13,16 +15,5 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) app.resume();
 });
 
-// Service worker: offline + "Update available" toast.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  import('virtual:pwa-register').then(({ registerSW }) => {
-    const update = registerSW({
-      onNeedRefresh() {
-        toast('Update available!', { action: 'Tap to refresh', onAction: () => update(true), ms: 0 });
-      },
-      onOfflineReady() {
-        toast('Ready to play offline ✈️');
-      },
-    });
-  });
-}
+// Service worker: offline play + "new version ready" toast.
+startUpdates();

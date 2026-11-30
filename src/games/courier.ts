@@ -20,7 +20,12 @@ import {
 const ITEMS: [string, string][] = [['🍕', 'pizza'], ['📦', 'package'], ['🎁', 'present'], ['🍦', 'ice cream'], ['🧸', 'teddy bear'], ['🎈', 'balloons'], ['💌', 'letter'], ['🍪', 'cookies']];
 const ALT = TOP_Y + 3.2;
 
-interface Ring { code: string; mesh: THREE.Group; r: number; pos: THREE.Vector3; active: boolean }
+/**
+ * `armed` rings count when the plane flies into them. A ring the plane is already inside (it appeared
+ * under the plane, or the plane just landed there) stays unarmed until the plane has flown out of it,
+ * so a new delivery never counts by itself (e.g. Washington right after delivering to Oregon).
+ */
+interface Ring { code: string; mesh: THREE.Group; r: number; pos: THREE.Vector3; active: boolean; armed: boolean }
 
 export default async function courier(ctx: GameCtx) {
   const { map, stage, tuning, tier } = ctx;
@@ -163,8 +168,13 @@ export default async function courier(ctx: GameCtx) {
       }
     }
     // landing rings
-    if (ringHit) for (const r of rings) {
-      if (r.active && Math.hypot(r.pos.x - fly.pos.x, r.pos.z - fly.pos.z) < r.r * 0.9) {
+    for (const r of rings) {
+      const d = Math.hypot(r.pos.x - fly.pos.x, r.pos.z - fly.pos.z);
+      if (!r.armed) {
+        if (d > r.r * 1.15) r.armed = true;
+        continue;
+      }
+      if (ringHit && r.active && d < r.r * 0.9) {
         ringHit(r.code);
         break;
       }
@@ -196,7 +206,7 @@ export default async function courier(ctx: GameCtx) {
     const pos = s.anchor.clone().setY(ALT - 0.6);
     g.position.copy(pos);
     root.add(g);
-    return { code, mesh: g, r, pos, active: true };
+    return { code, mesh: g, r, pos, active: true, armed: false };
   };
 
   try {
@@ -303,6 +313,7 @@ export default async function courier(ctx: GameCtx) {
       if (tap.code) {
         const ring = rings.find((r) => r.code === tap.code && r.active) ?? makeRingTemp(tap.code);
         fly.auto = ring.pos.clone().setY(ALT);
+        ring.armed = true; // tapping a state is a clear choice, even if the plane is already over it
         sfx.select();
       }
       return null;
@@ -332,6 +343,8 @@ export default async function courier(ctx: GameCtx) {
     }
     await stage.tweens.to(400, (k) => plane.position.lerpVectors(to, from.clone().setY(ALT), k), { ease: ease.outBack });
     fly.pos.copy(plane.position).setY(ALT);
+    // the plane is back over this spot: no ring counts until it flies out and back in
+    for (const r of rings) r.armed = false;
     fly.paused = false;
   }
 }

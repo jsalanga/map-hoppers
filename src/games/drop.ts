@@ -60,8 +60,8 @@ export async function runDrop(ctx: GameCtx, opts: DropOpts, hooks: { onCorrect?:
   for (const c of pieces) map.setLook(c, 'hidden');
   map.setCallouts(null);
   const box = map.boxOf(pieces);
-  const size = box.getSize(new THREE.Vector3());
-  await stage.frame(box, { tilt: 0.5, margin: 1.35, offset: new THREE.Vector3(0, 0, stage.portrait ? size.z * 0.38 + 3 : size.z * 0.18 + 1) });
+  // leave the bottom of the screen free for the tray where new pieces land
+  await stage.frame(box, { tilt: 0.5, margin: 1.25, insets: { bottom: stage.size.y * (stage.portrait ? 0.27 : 0.2) } });
 
   const slots = new Map<string, { group: THREE.Group; mat: THREE.MeshToonMaterial; label?: () => void }>();
   const slotRoot = new THREE.Group();
@@ -132,7 +132,10 @@ export async function runDrop(ctx: GameCtx, opts: DropOpts, hooks: { onCorrect?:
       for (;;) {
         const r = await dragPiece(ctx, code);
         const p = s.group.position;
-        const dist = Math.hypot(p.x - s.center.x, p.z - s.center.z);
+        // Judge where the piece *looks* like it is: the hovering piece seen through the tilted
+        // camera sits over a different spot than the one straight below it.
+        const at = r === 'dropped' ? landingSpot(ctx, code) : p.clone();
+        const dist = Math.hypot(at.x - s.center.x, at.z - s.center.z);
         const rotOk = !opts.rotate || Math.abs(wrapAngle(s.group.rotation.y)) < 0.2;
         if (r === 'dropped' && dist < snapR && rotOk) {
           // snap!
@@ -155,10 +158,10 @@ export async function runDrop(ctx: GameCtx, opts: DropOpts, hooks: { onCorrect?:
         let nearest: string | null = null, nd = Infinity;
         for (const c of board) {
           const sc = map.get(c).center;
-          const d = Math.hypot(p.x - sc.x, p.z - sc.z);
+          const d = Math.hypot(at.x - sc.x, at.z - sc.z);
           if (d < nd) { nd = d; nearest = c; }
         }
-        const onBoard = r === 'dropped' && (dist < snapR * 1.6 || (nearest != null && nd < 3.5 && map.boxOf([nearest]).expandByScalar(1).containsPoint(p.clone().setY(1))));
+        const onBoard = r === 'dropped' && (dist < snapR * 1.6 || (nearest != null && nd < 3.5 && map.boxOf([nearest]).expandByScalar(1).containsPoint(at.clone().setY(1))));
         if (onBoard) {
           round.record(false, performance.now() - t0);
           if (misses === 0) hooks.onMiss?.();
@@ -179,8 +182,8 @@ export async function runDrop(ctx: GameCtx, opts: DropOpts, hooks: { onCorrect?:
           }
           if (ctx.tier === 'junior' || misses >= 2) glowSlot(ctx, slots.get(code)!);
         }
-        // wobble and float back to the tray
-        await wobbleBack(ctx, code, home);
+        // wobble and float back to the tray (a tap or cancelled touch just slides back, no penalty)
+        if (r === 'dropped' || p.distanceTo(home) > 0.5) await wobbleBack(ctx, code, home);
       }
       await wait(ctx, 350);
     }
@@ -206,8 +209,8 @@ function trayPoint(ctx: GameCtx, board: Iterable<string>, code: string) {
   const { stage, map } = ctx;
   const W = stage.size.x, H = stage.size.y;
   const cands = stage.portrait
-    ? [[0.5, 0.8], [0.32, 0.8], [0.68, 0.8], [0.5, 0.7]]
-    : [[0.8, 0.78], [0.2, 0.78], [0.5, 0.8], [0.85, 0.5], [0.15, 0.5]];
+    ? [[0.5, 0.84], [0.3, 0.84], [0.7, 0.84], [0.5, 0.78]]
+    : [[0.8, 0.82], [0.2, 0.82], [0.5, 0.84], [0.88, 0.5], [0.12, 0.5]];
   const slots = [...board].map((c) => stage.toScreen(map.get(c).center));
   let best = cands[0], bd = -1;
   for (const c of cands) {
@@ -236,14 +239,38 @@ async function wobbleBack(ctx: GameCtx, code: string, home: THREE.Vector3) {
   g.rotation.z = 0;
 }
 
-/** Drag the piece with a finger/mouse; resolves when released. */
-function dragPiece(ctx: GameCtx, code: string): Promise<'dropped'> {
+/**
+ * The ground point the hovering piece appears to sit over: cast the camera ray through the
+ * piece's top face down to the slots' top face. Returns the matching group position at slot level.
+ */
+function landingSpot(ctx: GameCtx, code: string) {
+  const { stage, map } = ctx;
+  const s = map.get(code);
+  const g = s.group.position;
+  const pieceTop = new THREE.Vector3(g.x, g.y + TOP_Y, g.z);
+  const slotTopY = s.center.y + TOP_Y * 0.22;
+  const dir = pieceTop.clone().sub(stage.camera.position);
+  if (Math.abs(dir.y) < 1e-6) return g.clone();
+  const k = (slotTopY - stage.camera.position.y) / dir.y;
+  const hit = stage.camera.position.clone().addScaledVector(dir, k);
+  return hit.setY(s.center.y);
+}
+
+/** Pixels a finger may wander and still count as a tap, not a drag. */
+const TAP_SLOP = 12;
+
+/**
+ * Drag the piece with a finger/mouse. Resolves 'dropped' when released after a real drag, or
+ * 'cancel' for a tap, a cancelled touch (iOS gesture takeover) or a lost pointer: those never score.
+ */
+function dragPiece(ctx: GameCtx, code: string): Promise<'dropped' | 'cancel'> {
   const { stage, map } = ctx;
   const s = map.get(code);
   const canvas = stage.canvas;
-  return new Promise((resolve, reject) => {
+  return new Promise<'dropped' | 'cancel'>((resolve, reject) => {
     let dragging = false;
     let pid = -1;
+    let startX = 0, startY = 0, travelled = 0;
     const offset = new THREE.Vector3();
     const anchorOff = s.anchor.clone().sub(s.center);
     const down = (e: PointerEvent) => {
@@ -252,6 +279,9 @@ function dragPiece(ctx: GameCtx, code: string): Promise<'dropped'> {
       if (!gp) return;
       dragging = true;
       pid = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      travelled = 0;
       canvas.setPointerCapture?.(e.pointerId);
       // grab where touched if near the piece; otherwise the piece jumps to the finger
       const pieceAnchor = s.group.position.clone().add(anchorOff);
@@ -264,15 +294,17 @@ function dragPiece(ctx: GameCtx, code: string): Promise<'dropped'> {
     };
     const move = (e: PointerEvent) => {
       if (!dragging || e.pointerId !== pid) return;
+      travelled = Math.max(travelled, Math.hypot(e.clientX - startX, e.clientY - startY));
       const gp = stage.groundPoint(e.clientX, e.clientY, PIECE_Y);
       if (!gp) return;
       s.group.position.set(gp.x + offset.x, PIECE_Y, gp.z + offset.z);
     };
     const up = (e: PointerEvent) => {
       if (!dragging || e.pointerId !== pid) return;
+      move(e); // land exactly where the finger lifted
       dragging = false;
       cleanup();
-      resolve('dropped');
+      resolve(e.type === 'pointerup' && travelled > TAP_SLOP ? 'dropped' : 'cancel');
     };
     const abort = () => { cleanup(); reject(new Error('quit')); };
     const cleanup = () => {
@@ -280,17 +312,19 @@ function dragPiece(ctx: GameCtx, code: string): Promise<'dropped'> {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      canvas.removeEventListener('lostpointercapture', up);
       ctx.signal.removeEventListener('abort', abort);
     };
     canvas.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    canvas.addEventListener('lostpointercapture', up);
     ctx.signal.addEventListener('abort', abort);
   }).catch((e) => {
     ctx.check();
     throw e;
-  }) as Promise<'dropped'>;
+  });
 }
 
 export { TOP_Y };

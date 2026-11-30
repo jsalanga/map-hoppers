@@ -151,6 +151,22 @@ export class Hud {
     return performance.now() - this.timerStart;
   }
 
+  /**
+   * Screen strips the HUD covers, for camera framing. Measures what's showing, and assumes a prompt
+   * (plus timer bar) at the top even before one appears, since levels frame the map first.
+   */
+  insets() {
+    const top0 = this.el.querySelector('.hud-top')?.getBoundingClientRect().top ?? 10;
+    const narrow = window.innerWidth < 600;
+    let top = top0 + (narrow ? 104 : 92);
+    for (const el of [this.promptEl, this.timerEl]) {
+      if (el && el.style.display !== 'none') top = Math.max(top, el.getBoundingClientRect().bottom + 8);
+    }
+    const dots = this.el.querySelector('.hud-bottom.dots');
+    const bottom = dots ? window.innerHeight - dots.getBoundingClientRect().top + 4 : 0;
+    return { top, bottom };
+  }
+
   add<T extends HTMLElement>(el: T) {
     this.el.append(el);
     return el;

@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { Tweens, ease } from './tween';
 import { shadowsLookBroken } from './shadowCheck';
 
+export interface Insets { top: number; bottom: number }
+
 export type Updater = (dt: number, t: number) => void;
 
 export class Stage {
@@ -29,6 +31,8 @@ export class Stage {
   private elapsed = 0;
   private raf = 0;
   frameCount = 0;
+  /** CSS px along the top/bottom edges covered by HUD (prompt, progress dots); frame() keeps the box clear of them. */
+  insets: () => Insets = () => ({ top: 0, bottom: 0 });
   /** true when shadows were turned off because this device renders them wrong */
   readonly shadowsOff: boolean;
 
@@ -134,25 +138,46 @@ export class Stage {
     this.punch = Math.max(this.punch, amount);
   }
 
-  /** Distance needed to fit a ground-plane box with the current tilt/fov/aspect. */
-  fitDistance(box: THREE.Box3, tilt: number, margin = 1.15) {
+  /** Screen edges to keep clear: the HUD's insets plus any extra the caller asks for. */
+  private clear(extra?: Partial<Insets>) {
+    const base = this.insets();
+    const H = this.size.y;
+    let top = base.top + (extra?.top ?? 0), bottom = base.bottom + (extra?.bottom ?? 0);
+    // never squeeze the map into less than 45% of the screen
+    const over = top + bottom - H * 0.55;
+    if (over > 0) { const k = (H * 0.55) / (top + bottom); top *= k; bottom *= k; }
+    return { top, bottom };
+  }
+
+  /** Distance needed to fit a ground-plane box with the current tilt/fov/aspect, inside the clear area. */
+  fitDistance(box: THREE.Box3, tilt: number, margin = 1.15, insets: Insets = { top: 0, bottom: 0 }) {
     const size = box.getSize(new THREE.Vector3());
     const vfov = THREE.MathUtils.degToRad(this.camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.aspect);
+    const avail = Math.max(0.2, 1 - (insets.top + insets.bottom) / this.size.y);
     // depth (z) extent appears foreshortened by cos(tilt)
     const depth = size.z * Math.cos(tilt) + size.y * Math.sin(tilt);
-    const dv = (depth * margin) / 2 / Math.tan(vfov / 2);
+    const dv = (depth * margin) / 2 / (Math.tan(vfov / 2) * avail);
     const dh = (size.x * margin) / 2 / Math.tan(hfov / 2);
     return Math.max(dv, dh, 8);
   }
 
+  /** Where the camera should look so `center` sits in the middle of the clear area (not the screen). */
+  private aimFor(center: THREE.Vector3, dist: number, tilt: number, insets: Insets) {
+    const vfov = THREE.MathUtils.degToRad(this.camera.fov);
+    const shift = ((insets.top - insets.bottom) / this.size.y) * dist * Math.tan(vfov / 2) / Math.max(0.2, Math.cos(tilt));
+    return center.clone().setZ(center.z - shift);
+  }
+
   /** Smoothly move the camera to frame `box`. Respects reduced motion (shorter move). */
-  async frame(box: THREE.Box3, opts: { tilt?: number; ms?: number; margin?: number; yaw?: number; offset?: THREE.Vector3 } = {}) {
+  async frame(box: THREE.Box3, opts: { tilt?: number; ms?: number; margin?: number; yaw?: number; offset?: THREE.Vector3; insets?: Partial<Insets> } = {}) {
     const tilt = opts.tilt ?? this.rig.tilt;
-    const center = box.getCenter(new THREE.Vector3());
-    center.y = 0;
-    if (opts.offset) center.add(opts.offset);
-    const dist = this.fitDistance(box, tilt, opts.margin);
+    const insets = this.clear(opts.insets);
+    const dist = this.fitDistance(box, tilt, opts.margin, insets);
+    const c = box.getCenter(new THREE.Vector3());
+    c.y = 0;
+    if (opts.offset) c.add(opts.offset);
+    const center = this.aimFor(c, dist, tilt, insets);
     const ms = this.reducedMotion ? Math.min(250, opts.ms ?? 900) : opts.ms ?? 900;
     const from = { t: this.target.clone(), d: this.rig.distance, tilt: this.rig.tilt, yaw: this.rig.yaw };
     const toYaw = opts.yaw ?? 0;
@@ -173,10 +198,11 @@ export class Stage {
     this.tweens.cancel(this.rig);
     const c = box.getCenter(new THREE.Vector3());
     c.y = 0;
-    this.target.copy(c);
+    const insets = this.clear();
     this.rig.tilt = tilt;
     this.rig.yaw = 0;
-    this.rig.distance = this.fitDistance(box, tilt, margin);
+    this.rig.distance = this.fitDistance(box, tilt, margin, insets);
+    this.target.copy(this.aimFor(c, this.rig.distance, tilt, insets));
   }
 
   /** Normalised device coords from a client point. */
