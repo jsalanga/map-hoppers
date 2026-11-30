@@ -216,6 +216,7 @@ export default async function courier(ctx: GameCtx) {
     if (fly.lock && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 24) return;
     // dragging away from a tapped state switches back to free steering
     if (fly.lock) unlock();
+    fly.idle = false;
     fly.steer = stage.groundPoint(e.clientX, e.clientY, ALT);
   };
   const sUp = (e: PointerEvent) => { if (e.pointerId === steerId) { steerId = -1; downAt = null; fly.steer = null; } };
@@ -331,8 +332,10 @@ export default async function courier(ctx: GameCtx) {
           map.pulse(code, '#ffb347', 1000, 2);
           void ctx.narrator.speak(lines.hmmX(name));
           sfx.boop();
-          // turn around
+          // turn around and circle until the player picks again: a wrong answer must never
+          // drift into a second one on its own
           fly.heading += Math.PI;
+          fly.idle = true;
           if (tier === 'junior' && misses === 1) {
             round.requeue();
             const tr = rings.find((r) => r.code === target);
